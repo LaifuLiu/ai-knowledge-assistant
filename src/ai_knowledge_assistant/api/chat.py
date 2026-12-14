@@ -1,5 +1,8 @@
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+
+import json
+from collections.abc import AsyncIterator
 
 from ai_knowledge_assistant.schemas.chat import (
     ChatRequest,
@@ -26,9 +29,9 @@ async def chat(request: ChatRequest):
             detail="LLM provider request failed",
         ) from exc
 
-@router.post("/stream")
-async def chat_stream(request: ChatRequest):
-    return StreamingResponse(
-        llm_service.stream_chat(request.message),
-        media_type="text/plain",
-    )
+@router.post("/stream", response_class=EventSourceResponse)
+async def chat_stream(request: ChatRequest) -> AsyncIterator[ServerSentEvent]:
+    async for content in llm_service.stream_chat(request.message):
+        yield ServerSentEvent(event="message", data={"content": content})
+
+    yield ServerSentEvent(event="done", data={"status": "completed"})

@@ -1,5 +1,4 @@
 from openai import AsyncOpenAI
-from openai.types.chat import ChatCompletionMessageParam
 
 from ai_knowledge_assistant.core.config import settings
 from collections.abc import AsyncIterator
@@ -47,4 +46,5 @@ class LLMService:
             if content:
                 yield content
 
+        
 llm_service = LLMService()
