@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-import json
 from collections.abc import AsyncIterator
 
 from ai_knowledge_assistant.schemas.chat import (
@@ -31,7 +30,10 @@ async def chat(request: ChatRequest):
 
 @router.post("/stream", response_class=EventSourceResponse)
 async def chat_stream(request: ChatRequest) -> AsyncIterator[ServerSentEvent]:
-    async for content in llm_service.stream_chat(request.message):
-        yield ServerSentEvent(event="message", data={"content": content})
+    try:
+        async for content in llm_service.stream_chat(request.message):
+            yield ServerSentEvent(event="message", data={"content": content})
 
-    yield ServerSentEvent(event="done", data={"status": "completed"})
+        yield ServerSentEvent(event="done", data={"status": "completed"})
+    except Exception as exc:
+        yield ServerSentEvent(event="error", data={"error": exc})

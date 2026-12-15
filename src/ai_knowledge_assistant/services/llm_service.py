@@ -37,14 +37,17 @@ class LLMService:
             stream=True,
         )
 
-        async for chunk in stream:
-            if not chunk.choices:
-                continue
+        try:
+            async for chunk in stream:
+                if not chunk.choices:
+                    continue
 
-            content = chunk.choices[0].delta.content
+                content = chunk.choices[0].delta.content
 
-            if content:
-                yield content
+                if content:
+                    yield content
+        finally:
+            await stream.aclose()
 
         
 llm_service = LLMService()
